@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Ration Configuration - HEIS Admin{% endblock %}
+{% block nav_ration %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .item-row {
+        display: grid;
+        grid-template-columns: 2fr 1.5fr 1fr 1fr 0.5fr;
+        gap: 1rem;
+        align-items: end;
+        margin-bottom: 1rem;
+        padding: 1rem;
+        background: #f7fafc;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .remove-btn {
+        padding: 0.75rem;
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: background 0.3s;
+    }
+
+    .remove-btn:hover {
+        background: #c82333;
+    }
+
+    .add-item-btn {
+        margin-top: 1rem;
+        background: #28a745;
+    }
+
+    .policy-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 1rem;
+        transition: box-shadow 0.3s;
+    }
+
+    .policy-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .policy-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .policy-month {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+
+    .policy-items {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .policy-item {
+        padding: 0.8rem;
+        background: #f7fafc;
+        border-left: 3px solid #667eea;
+        border-radius: 4px;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .delete-policy-btn {
+        padding: 0.5rem 1rem;
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+    .delete-policy-btn:hover {
+        background: #c82333;
+    }
+
+    @media (max-width: 768px) {
+        .item-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem; color: #2d3748;">📦 Monthly Ration Configuration</h1>
+
+<!-- Configuration Form -->
+<div class="card">
+    <h2 class="card-title">Add/Update Ration Policy</h2>
+    
+    <form method="POST" id="rationForm">
+        <!-- Month Selection -->
+        <div class="form-group">
+            <label for="month">📅 Select Month *</label>
+            <select name="month" id="month" required>
+                <option value="">-- Select Month --</option>
+                <option value="January">January</option>
+                <option value="February">February</option>
+                <option value="March">March</option>
+                <option value="April">April</option>
+                <option value="May">May</option>
+                <option value="June">June</option>
+                <option value="July">July</option>
+                <option value="August">August</option>
+                <option value="September">September</option>
+                <option value="October">October</option>
+                <option value="November">November</option>
+                <option value="December">December</option>
+            </select>
+        </div>
+
+        <!-- Items Container -->
+        <div class="form-group">
+            <label>📋 Ration Items</label>
+            <div id="itemsContainer">
+                <!-- Initial Item Row -->
+                <div class="item-row">
+                    <div>
+                        <input type="text" name="item_name[]" placeholder="Item Name (e.g., Rice)" required>
+                    </div>
+                    <div>
+                        <select name="item_type[]" required>
+                            <option value="per_head">Per Head</option>
+                            <option value="per_household">Per Family</option>
+                        </select>
+                    </div>
+                    <div>
+                        <input type="number" name="quantity[]" step="0.01" placeholder="Quantity" required min="0">
+                    </div>
+                    <div>
+                        <select name="unit[]" required>
+                            <option value="kg">kg</option>
+                            <option value="gm">gm</option>
+                            <option value="liter">liter</option>
+                            <option value="piece">piece</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="button" class="remove-btn" onclick="removeItem(this)" title="Remove Item">✕</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-success add-item-btn" onclick="addItem()">
+                ➕ Add Another Item
+            </button>
+            <button type="submit" class="btn btn-primary">
+                💾 Save Ration Policy
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Existing Policies -->
+<div class="card">
+    <h2 class="card-title">📚 Existing Ration Policies</h2>
+    
+    {% if policies %}
+        {% for policy in policies %}
+            <div class="policy-card">
+                <div class="policy-header">
+                    <div>
+                        <div class="policy-month">{{ policy['month'] }}</div>
+                        <small style="color: #718096;">
+                            Updated: {{ policy['updated_at'].strftime('%B %d, %Y at %H:%M') if policy.get('updated_at') else 'N/A' }}
+                        </small>
+                    </div>
+                    <form method="POST" action="/delete-policy/{{ policy['month'] }}" style="display: inline;" 
+                          onsubmit="return confirm('Are you sure you want to delete the policy for {{ policy['month'] }}?');">
+                        <button type="submit" class="delete-policy-btn">🗑️ Delete</button>
+                    </form>
+                </div>
+                
+                <div class="policy-items">
+                    {% for item in policy['items'] %}
+                        <div class="policy-item">
+                            <div>
+                                <strong>{{ item['name'] }}</strong>
+                                <span class="badge badge-primary">{{ item['type']|replace('_', ' ')|title }}</span>
+                            </div>
+                            <div style="font-weight: 600;">
+                                {{ item['quantity'] }} {{ item['unit'] }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-info">
+            ℹ No ration policies configured yet. Create your first policy above.
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addItem() {
+    const container = document.getElementById('itemsContainer');
+    const itemRow = document.createElement('div');
+    itemRow.className = 'item-row';
+    itemRow.innerHTML = `
+        <div>
+            <input type="text" name="item_name[]" placeholder="Item Name (e.g., Rice)" required>
+        </div>
+        <div>
+            <select name="item_type[]" required>
+                <option value="per_head">Per Head</option>
+                <option value="per_household">Per Family</option>
+            </select>
+        </div>
+        <div>
+            <input type="number" name="quantity[]" step="0.01" placeholder="Quantity" required min="0">
+        </div>
+        <div>
+            <select name="unit[]" required>
+                <option value="kg">kg</option>
+                <option value="gm">gm</option>
+                <option value="liter">liter</option>
+                <option value="piece">piece</option>
+            </select>
+        </div>
+        <div>
+            <button type="button" class="remove-btn" onclick="removeItem(this)" title="Remove Item">✕</button>
+        </div>
+    `;
+    container.appendChild(itemRow);
+}
+
+function removeItem(button) {
+    const container = document.getElementById('itemsContainer');
+    const itemRows = container.getElementsByClassName('item-row');
+    
+    // Don't allow removing the last item
+    if (itemRows.length > 1) {
+        button.closest('.item-row').remove();
+    } else {
+        alert('You must have at least one item in the ration policy.');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Households - HEIS Admin{% endblock %}
+{% block nav_households %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filter-bar {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        align-items: end;
+    }
+
+    .filter-group {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .household-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 1rem;
+        transition: all 0.3s;
+    }
+
+    .household-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        border-color: #667eea;
+    }
+
+    .household-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #f7fafc;
+    }
+
+    .household-id {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+
+    .members-list {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .member-item {
+        padding: 0.8rem;
+        background: #f7fafc;
+        border-radius: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #718096;
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem; color: #2d3748;">🏠 Families Management</h1>
+
+<!-- Filter Bar -->
+<div class="card">
+    <form method="GET" class="filter-bar">
+        <div class="filter-group">
+            <label>Search</label>
+            <input 
+                type="text" 
+                name="search" 
+                placeholder="Search by ID, Name, or Aadhaar"
+                value="{{ search_query or '' }}"
+            >
+        </div>
+
+        <div class="filter-group">
+            <label>Served Status</label>
+            <select name="served">
+                <option value="">All Families</option>
+                <option value="true" {% if filter_served == 'true' %}selected{% endif %}>Served Only</option>
+                <option value="false" {% if filter_served == 'false' %}selected{% endif %}>Not Served Only</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">🔍 Search</button>
+        </div>
+
+        {% if search_query or filter_served %}
+        <div class="filter-group">
+            <a href="/households" class="btn btn-warning" style="width: 100%;">✕ Clear Filters</a>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Households List -->
+{% if households %}
+    <p style="color: #718096; margin-bottom: 1rem;">
+        Showing {{ households|length }} Families
+    </p>
+
+    {% for household in households %}
+        <div class="household-card">
+            <div class="household-header">
+                <div>
+                    <div class="household-id">{{ household.household_id }}</div>
+                    <p style="color: #718096; margin-top: 0.3rem;">
+                        Head: <strong>{{ household.head.name }}</strong> 
+                        ({{ household.head.aadhaar }})
+                    </p>
+                </div>
+                <div>
+                    {% if household.served %}
+                        <span class="badge badge-success">✓ Served</span>
+                    {% else %}
+                        <span class="badge badge-danger">✗ Not Served</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <p style="color: #718096; font-size: 0.9rem;">Total Members</p>
+                    <p style="font-size: 1.3rem; font-weight: bold; color: #667eea;">
+                        {{ household.total_members }}
+                    </p>
+                </div>
+                <div>
+                    <p style="color: #718096; font-size: 0.9rem;">Registered On</p>
+                    <p style="font-weight: 600;">
+                        {{ household.created_at.strftime('%B %d, %Y') if household.created_at else 'N/A' }}
+                    </p>
+                </div>
+                {% if household.served and household.get('served_date') %}
+                <div>
+                    <p style="color: #718096; font-size: 0.9rem;">Served On</p>
+                    <p style="font-weight: 600; color: #28a745;">
+                        {{ household.served_date.strftime('%B %d, %Y') }}
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Members -->
+            {% if household.member_details %}
+                <details>
+                    <summary style="cursor: pointer; font-weight: 600; color: #4a5568; padding: 0.5rem;">
+                        👥 View Members ({{ household.member_details|length }})
+                    </summary>
+                    <div class="members-list">
+                        {% for member in household.member_details %}
+                            <div class="member-item">
+                                <div>
+                                    <strong>{{ member.name }}</strong>
+                                    <br>
+                                    <small style="color: #718096;">
+                                        Aadhaar: {{ member.aadhaar }}
+                                    </small>
+                                </div>
+                                <span class="badge {% if member.role == 'head' %}badge-primary{% else %}badge-success{% endif %}">
+                                    {{ member.role|title }}
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </details>
+            {% endif %}
+        </div>
+    {% endfor %}
+
+{% else %}
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No Households Found</h3>
+            <p>
+                {% if search_query or filter_served %}
+                    No households match your search criteria. Try adjusting your filters.
+                {% else %}
+                    No households have been registered yet.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

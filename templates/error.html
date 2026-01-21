@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Error - HEIS Admin{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align: center; padding: 4rem 2rem;">
+    <div style="font-size: 5rem; margin-bottom: 1rem;">❌</div>
+    <h1 style="color: #dc3545; margin-bottom: 1rem;">{{ error }}</h1>
+    <p style="color: #718096; font-size: 1.1rem; margin-bottom: 2rem;">
+        Something went wrong. Please try again or contact support.
+    </p>
+    <a href="/" class="btn btn-primary">🏠 Go to Dashboard</a>
+</div>
+{% endblock %}

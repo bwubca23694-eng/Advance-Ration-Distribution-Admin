@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Persons - HEIS Admin{% endblock %}
+{% block nav_persons %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-bar {
+        margin-bottom: 2rem;
+    }
+
+    .persons-table-container {
+        overflow-x: auto;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #718096;
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+
+    tbody tr {
+        transition: background 0.2s;
+    }
+
+    tbody tr:hover {
+        background: #f7fafc !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem; color: #2d3748;">👥 Registered Persons</h1>
+
+<!-- Search Bar -->
+<div class="card search-bar">
+    <form method="GET" style="display: flex; gap: 1rem; align-items: end;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>Search Persons</label>
+            <input 
+                type="text" 
+                name="search" 
+                placeholder="Search by name, Aadhaar, or Family ID"
+                value="{{ search_query or '' }}"
+            >
+        </div>
+        <button type="submit" class="btn btn-primary">🔍 Search</button>
+        {% if search_query %}
+        <a href="/persons" class="btn btn-warning">✕ Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Persons Table -->
+{% if persons %}
+    <div class="card">
+        <p style="color: #718096; margin-bottom: 1rem;">
+            Showing {{ persons|length }} person(s)
+        </p>
+        
+        <div class="persons-table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Aadhaar</th>
+                        <th>Family ID</th>
+                        <th>Role</th>
+                        <th>Registered On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for person in persons %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <strong>{{ person.name }}</strong>
+                            </td>
+                            <td>
+                                <code style="background: #f7fafc; padding: 0.3rem 0.5rem; border-radius: 4px;">
+                                    {{ person.aadhaar }}
+                                </code>
+                            </td>
+                            <td>
+                                <a href="/households?search={{ person.household_id }}" style="color: #667eea; text-decoration: none;">
+                                    {{ person.household_id }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge {% if person.role == 'head' %}badge-primary{% else %}badge-success{% endif %}">
+                                    {{ person.role|title }}
+                                </span>
+                            </td>
+                            <td>
+                                {{ person.registered_at.strftime('%b %d, %Y') if person.registered_at else 'N/A' }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+{% else %}
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No Persons Found</h3>
+            <p>
+                {% if search_query %}
+                    No persons match your search criteria. Try a different search term.
+                {% else %}
+                    No persons have been registered yet.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

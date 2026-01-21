@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Reset - HEIS Admin{% endblock %}
+{% block nav_reset %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .warning-box {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .warning-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+
+    .stats-box {
+        background: #f7fafc;
+        padding: 1.5rem;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+        margin-bottom: 2rem;
+    }
+
+    .stats-row {
+        display: flex;
+        justify-content: space-around;
+        text-align: center;
+        margin-top: 1rem;
+    }
+
+    .stat-item {
+        flex: 1;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+
+    .stat-label {
+        color: #718096;
+        font-size: 0.9rem;
+    }
+
+    .confirmation-box {
+        background: #fff3cd;
+        border: 2px solid #ffc107;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+    }
+
+    .confirm-input {
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+        letter-spacing: 2px;
+        border: 2px solid #dc3545;
+    }
+
+    .reset-btn {
+        width: 100%;
+        padding: 1rem;
+        font-size: 1.2rem;
+        background: #dc3545;
+        border: none;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+
+    .reset-btn:hover:not(:disabled) {
+        background: #c82333;
+        transform: scale(1.02);
+    }
+
+    .reset-btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+    }
+
+    .info-list {
+        list-style: none;
+        padding-left: 0;
+    }
+
+    .info-list li {
+        padding: 0.8rem;
+        background: white;
+        margin-bottom: 0.5rem;
+        border-radius: 6px;
+        border-left: 3px solid #667eea;
+    }
+
+    .info-list li::before {
+        content: "✓ ";
+        color: #28a745;
+        font-weight: bold;
+        margin-right: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem; color: #2d3748;">🔄 Monthly Reset</h1>
+
+<!-- Warning Box -->
+<div class="warning-box">
+    <div class="warning-icon">⚠️</div>
+    <h2 style="margin-bottom: 1rem;">CRITICAL ACTION</h2>
+    <p style="font-size: 1.1rem;">
+        This action will reset the "served" status for ALL households.<br>
+        This operation is typically performed at the beginning of each month.
+    </p>
+</div>
+
+<!-- Current Statistics -->
+<div class="card">
+    <h2 class="card-title">📊 Current Status</h2>
+    
+    <div class="stats-box">
+        <p style="font-weight: 600; color: #4a5568; margin-bottom: 1rem;">
+            Before Reset Statistics
+        </p>
+        <div class="stats-row">
+            <div class="stat-item">
+                <div class="stat-number">{{ total_count }}</div>
+                <div class="stat-label">Total Households</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" style="color: #28a745;">{{ served_count }}</div>
+                <div class="stat-label">Served This Month</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" style="color: #dc3545;">{{ total_count - served_count }}</div>
+                <div class="stat-label">Not Served Yet</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- What Will Happen -->
+<div class="card">
+    <h2 class="card-title">📝 What Will Happen After Reset?</h2>
+    
+    <ul class="info-list">
+        <li>All {{ total_count }} households will be marked as "Not Served"</li>
+        <li>Served status will be reset to allow new month's distribution</li>
+        <li>Previous served dates will be cleared</li>
+        <li>All household records will remain intact</li>
+        <li>Face recognition data will not be affected</li>
+    </ul>
+</div>
+
+<!-- Reset Form -->
+<div class="card">
+    <h2 class="card-title">🔐 Confirm Reset</h2>
+    
+    <form method="POST" id="resetForm">
+        <div class="confirmation-box">
+            <p style="font-weight: bold; color: #856404; margin-bottom: 1rem;">
+                ⚠️ To confirm this action, type <strong>RESET</strong> in the box below:
+            </p>
+            
+            <div class="form-group">
+                <input 
+                    type="text" 
+                    name="confirm" 
+                    id="confirmInput"
+                    class="confirm-input" 
+                    placeholder="Type RESET"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+        </div>
+
+        <button 
+            type="submit" 
+            class="reset-btn"
+            id="resetButton"
+            disabled
+        >
+            🔄 RESET ALL HOUSEHOLDS
+        </button>
+    </form>
+
+    <p style="margin-top: 1rem; color: #718096; text-align: center; font-size: 0.9rem;">
+        This action cannot be undone. Please ensure you have backed up your data if needed.
+    </p>
+</div>
+
+<!-- Additional Info -->
+<div class="card">
+    <h2 class="card-title">💡 Best Practices</h2>
+    
+    <ul style="color: #4a5568; line-height: 1.8;">
+        <li><strong>Timing:</strong> Perform reset at the start of each month (e.g., 1st or 2nd day)</li>
+        <li><strong>Backup:</strong> Consider backing up your database before performing reset</li>
+        <li><strong>Verification:</strong> Check the dashboard after reset to ensure all counts are correct</li>
+        <li><strong>Communication:</strong> Inform all ration dealers about the new month's distribution</li>
+    </ul>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Enable reset button only when "RESET" is typed
+document.getElementById('confirmInput').addEventListener('input', function(e) {
+    const resetButton = document.getElementById('resetButton');
+    if (e.target.value === 'RESET') {
+        resetButton.disabled = false;
+        resetButton.style.background = '#dc3545';
+    } else {
+        resetButton.disabled = true;
+        resetButton.style.background = '#ccc';
+    }
+});
+
+// Additional confirmation on form submit
+document.getElementById('resetForm').addEventListener('submit', function(e) {
+    if (!confirm('Are you absolutely sure you want to reset all households? This action cannot be undone!')) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

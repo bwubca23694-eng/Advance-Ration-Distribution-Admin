@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - HEIS Admin{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 12px rgba(0,0,0,0.15);
+    }
+
+    .stat-icon {
+        font-size: 3rem;
+        width: 70px;
+        height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+    }
+
+    .stat-icon.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .stat-icon.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+    .stat-icon.orange { background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%); }
+    .stat-icon.purple { background: linear-gradient(135deg, #7f00ff 0%, #e100ff 100%); }
+
+    .stat-details h3 {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #2d3748;
+    }
+
+    .stat-details p {
+        color: #718096;
+        font-size: 0.9rem;
+    }
+
+    .progress-bar {
+        background: #e2e8f0;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 0.5rem;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        transition: width 0.5s ease;
+    }
+
+    .policy-item {
+        padding: 0.8rem;
+        background: #f7fafc;
+        border-left: 3px solid #667eea;
+        margin-bottom: 0.5rem;
+        border-radius: 4px;
+    }
+
+    .recent-list {
+        list-style: none;
+    }
+
+    .recent-list li {
+        padding: 0.8rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .recent-list li:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem; color: #2d3748;">📊 Admin Dashboard</h1>
+
+{% if stats %}
+<!-- Statistics Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">🏠</div>
+        <div class="stat-details">
+            <h3>{{ stats.total_households }}</h3>
+            <p>Total Families</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon green">👥</div>
+        <div class="stat-details">
+            <h3>{{ stats.total_persons }}</h3>
+            <p>Registered Persons</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon orange">✓</div>
+        <div class="stat-details">
+            <h3>{{ stats.served_households }}</h3>
+            <p>Served This Month</p>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ stats.serve_percentage }}%"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon purple">⏳</div>
+        <div class="stat-details">
+            <h3>{{ stats.pending_households }}</h3>
+            <p>Pending Distribution</p>
+        </div>
+    </div>
+</div>
+
+<!-- Current Month Policy -->
+<div class="card">
+    <h2 class="card-title">📅 Current Month: {{ stats.current_month }}</h2>
+    
+    {% if stats.current_policy %}
+        <p style="color: #718096; margin-bottom: 1rem;">
+            Last updated: {{ stats.current_policy['updated_at'].strftime('%B %d, %Y at %H:%M') if stats.current_policy.get('updated_at') else 'N/A' }}
+        </p>
+        
+        <h3 style="margin-bottom: 1rem; color: #4a5568;">Ration Allocation</h3>
+        {% for item in stats.current_policy['items'] %}
+            <div class="policy-item">
+                <strong>{{ item['name'] }}</strong> → 
+                {{ item['quantity'] }} {{ item['unit'] }} 
+                <span class="badge badge-primary">{{ item['type']|replace('_', ' ')|title }}</span>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-warning">
+            ⚠ No ration policy configured for {{ stats.current_month }}. 
+            <a href="/ration-config" style="color: #856404; text-decoration: underline;">Configure now</a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Recent Registrations -->
+<div class="card">
+    <h2 class="card-title">🆕 Recent Registrations</h2>
+    
+    {% if stats.recent_persons %}
+        <ul class="recent-list">
+            {% for person in stats.recent_persons %}
+                <li>
+                    <div>
+                        <strong>{{ person.name }}</strong>
+                        <br>
+                        <small style="color: #718096;">
+                            Family ID: {{ person.household_id }} | 
+                            Role: {{ person.role|title }}
+                        </small>
+                    </div>
+                    <span class="badge badge-success">{{ person.role|title }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p style="color: #718096;">No recent registrations</p>
+    {% endif %}
+</div>
+
+<!-- Quick Actions -->
+<div class="card">
+    <h2 class="card-title">⚡ Quick Actions</h2>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="/ration-config" class="btn btn-primary">📦 Configure Ration Policy</a>
+        <a href="/households" class="btn btn-success">🏠 View All Families</a>
+        <a href="/persons" class="btn btn-warning">👥 View All Persons</a>
+        <a href="/monthly-reset" class="btn btn-danger">🔄 Monthly Reset</a>
+    </div>
+</div>
+
+{% else %}
+    <div class="alert alert-danger">
+        ✗ Error loading dashboard data. Please check your database connection.
+    </div>
+{% endif %}
+
+{% endblock %}
